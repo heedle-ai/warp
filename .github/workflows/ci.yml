@@ -37,4 +37,6 @@ jobs:
       - name: fuzz
         if: matrix.os == 'ubuntu-latest'
         working-directory: warp
-        run: go test -run '^$' -fuzz FuzzTrailers -fuzztime 30s .
+        run: |
+          go test -run '^$' -fuzz FuzzTrailers -fuzztime 30s .
+          go test -run '^$' -fuzz FuzzGrep -fuzztime 30s .
