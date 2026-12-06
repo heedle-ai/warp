@@ -31,7 +31,7 @@ Because the store is a real Git repository, the tools you already know work on i
 
 - [Getting Started](Getting-Started): install, write objects, move a ref
 - [Object Model](Object-Model): objects, IDs, refs, and the Git command behind each call
-- [Guarantees](Guarantees): concurrency, writers, and what warp doesn't do
+- [Guarantees](Guarantees): concurrency, writers, merging, searching, and what warp doesn't do
 - [Invariants](Invariants): every guarantee, the test that guards it, and the mistake it came from
 - [Contributing](Contributing)
 
