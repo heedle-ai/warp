@@ -423,12 +423,19 @@ func FuzzGrep(f *testing.F) {
 			return
 		}
 		validWord := word != "" && len(word) <= warp.MaxGrepWord && utf8.ValidString(word) && strings.IndexFunc(word, unicode.IsControl) < 0
-		validName := warp.ValidName(name) == nil
+		// Grep takes a "/"-separated path whose every part is a name. The
+		// record's tree is flat, so a path with a "/" names nothing in it.
+		validName, flat := true, !strings.Contains(name, "/")
+		for _, part := range strings.Split(name, "/") {
+			validName = validName && warp.ValidName(part) == nil
+		}
 		// The file beside always holds the word, so a name read as a
 		// pattern or an option would find it.
 		files := map[string]string{"beside": "x " + word + " x"}
-		if validName {
+		if validName && flat {
 			files[name] = content
+		} else {
+			content = ""
 		}
 		commit := record(t, s, files)
 		held, searched, err := s.Grep(ctx, []warp.ID{commit}, []string{word}, []string{name})
