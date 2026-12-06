@@ -700,6 +700,20 @@ func (s *Store) git(ctx context.Context, stdin []byte, args ...string) ([]byte, 
 // (a caller inside a git hook would otherwise redirect us), no system or
 // global config, no prompts, and a fixed locale so messages are stable.
 func gitCmd(ctx context.Context, gitDir string, stdin []byte, args []string, extraEnv ...string) ([]byte, error) {
+	cmd := gitCommand(ctx, gitDir, args, extraEnv...)
+	if stdin != nil {
+		cmd.Stdin = bytes.NewReader(stdin)
+	}
+	var stdout, stderr bytes.Buffer
+	cmd.Stdout, cmd.Stderr = &stdout, &stderr
+	if err := cmd.Run(); err != nil {
+		return stdout.Bytes(), fmt.Errorf("git %s: %w: %s", strings.Join(cmd.Args[1:], " "), err, strings.TrimSpace(stderr.String()))
+	}
+	return stdout.Bytes(), nil
+}
+
+// gitCommand is the git command gitCmd runs, not yet started.
+func gitCommand(ctx context.Context, gitDir string, args []string, extraEnv ...string) *exec.Cmd {
 	if gitDir != "" {
 		args = append([]string{"--git-dir", gitDir}, args...)
 	}
@@ -712,13 +726,5 @@ func gitCmd(ctx context.Context, gitDir string, stdin []byte, args []string, ext
 	cmd.Env = append(cmd.Env, "GIT_CONFIG_NOSYSTEM=1", "GIT_CONFIG_GLOBAL=/dev/null",
 		"GIT_TERMINAL_PROMPT=0", "LC_ALL=C")
 	cmd.Env = append(cmd.Env, extraEnv...)
-	if stdin != nil {
-		cmd.Stdin = bytes.NewReader(stdin)
-	}
-	var stdout, stderr bytes.Buffer
-	cmd.Stdout, cmd.Stderr = &stdout, &stderr
-	if err := cmd.Run(); err != nil {
-		return stdout.Bytes(), fmt.Errorf("git %s: %w: %s", strings.Join(args, " "), err, strings.TrimSpace(stderr.String()))
-	}
-	return stdout.Bytes(), nil
+	return cmd
 }
